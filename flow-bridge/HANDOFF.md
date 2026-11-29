@@ -15,6 +15,7 @@
 | H4 | prompts/H4_first_cards.md | 기존 평가 run으로 첫 카드 | 카드 1개 이상 approved |
 | H5 | prompts/H5_map_and_place.md | 고객 flow 1개로 1~2단계 | gate ① 표 받음 |
 | H6 | prompts/H6_select_and_verify.md | 3~4단계 라이브 | report.md + 카드에 `bridge` 행 추가 |
+| H7 | prompts/H7_brain_traversal.md | (Brain 연결 후) 3단계에 링크 탐색 규칙 추가 | traverse.py 테스트 통과, gate ②에 탐색 기록 |
 
 ## 설치 (H0 전에 한 번)
 
