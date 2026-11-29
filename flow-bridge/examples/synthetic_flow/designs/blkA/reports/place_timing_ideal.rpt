@@ -1,0 +1,5 @@
+# synthetic place-stage timing summary (가상 예시, ideal clock)
+path_group   worst_setup_slack_ps
+reg2reg      12
+reg2mem      -80
+mem2reg      -35

@@ -32,6 +32,7 @@ run 실행과 폴링은 pnr-rundori가 한다.
 - [ ] **QoR delta** (applied인 항목만)
   - 항목 1개: all_on − baseline
   - 항목 여러 개: 항목 효과 = all_on − loo_<항목>, 전체 효과 = all_on − baseline
+- [ ] R2R(fmax · WNS · TNS)과 from/to-mac WNS(`mac_wns`)를 **둘 다** 기록한다. R2R만 보고 "효과 없음"으로 판정하지 않는다 — macro가 있는 블록은 셀 이득이 CCD 재배분으로 macro 경계로 갈 수 있다. 의심되면 mem 경로(reg2mem/mem2reg)를 CCD에서 뺀 A/B를 추가 run으로 제안
 - [ ] 판정은 $FB_ROOT/schema/item_card.spec.md 판정 규칙 + `policy.noise_band`
 - [ ] (선택) 결과 분석이 더 필요하면 ppa-booster 분석 규칙을 champ run에 적용  <!-- TODO(INHOUSE): DELTA ppa-booster 연결 방식 -->
 

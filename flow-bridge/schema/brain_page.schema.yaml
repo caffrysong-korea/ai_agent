@@ -1,0 +1,38 @@
+# Brain 페이지 frontmatter 스키마 (Brain = md 페이지 묶음, 페이지 하나 = 파일 하나 <id>.md)
+# - 쓰기: wiki-forge만. flow-bridge(traverse.py)와 다른 agent는 읽기만.
+# - 원칙: 숫자는 카드에, 관계는 링크에, 설명은 페이지 본문에. 카드 파일에는 Brain 정보를 쓰지 않는다.
+# - 링크는 그 링크를 가진 페이지(=from)와 to 사이의 관계 하나. 방향 규칙:
+#     shares / conflicts : 방향 없음 (둘이 같은 자원을 씀 / 같이 켜면 안 합쳐짐)
+#     hidden_axis        : 이 페이지(조건 개념)가 to(카드)의 숨은 조건
+#     requires           : 이 페이지(선행 설정)가 to(카드)보다 먼저 있어야 함
+#     stage_gap          : 이 페이지(뒤 단계 현상)가 to(카드)의 앞 단계 판단을 바꿈
+# - condition: 이 링크가 "이 디자인에 해당하는" 조건. 참이면 따라가고, 거짓이면 안 따라가고, 비교 못하면 unresolved.
+#   machine: true 이면 "<metric> <op> <숫자>" 한 줄 (metric은 schema/metric_registry.yaml 이름).
+
+$defs:
+  link:
+    type: object
+    required: [id, type, to, evidence, status]
+    additionalProperties: false
+    properties:
+      id:        { type: string, pattern: "^LK-[0-9]{4}$", description: "Brain 전체에서 유일. 재사용 금지" }
+      type:      { type: string, enum: [shares, conflicts, hidden_axis, requires, stage_gap] }
+      to:        { type: string, description: "카드 id(DTCO-xxxx) 또는 페이지 id" }
+      condition: { type: string }
+      machine:   { type: boolean, description: "condition을 기계가 비교할 수 있나. 없으면 false" }
+      stages:    { type: array, items: { type: string }, description: "stage_gap 전용: [앞 단계, 뒤 단계]" }
+      evidence:  { type: array, items: { type: string }, description: "카드 결과 행(DTCO-xxxx#R-xxx), 인터뷰(IV-xxxx), inbox(IN-xxxx). 1개 이상" }
+      status:    { type: string, enum: [hypothesis, measured], description: "measured = 출처 bridge 결과 행 3건이 같은 방향" }
+      note:      { type: string }
+
+type: object
+required: [id, type, links]
+additionalProperties: false
+properties:
+  id:       { type: string, pattern: "^[a-z0-9][a-z0-9-]*$", description: "파일 이름과 같다" }
+  type:     { type: string, enum: [card_ref, concept, verdict, check] }
+  title:    { type: string }
+  card:     { type: string, pattern: "^DTCO-[0-9]{4}$", description: "card_ref 전용: 가리키는 카드" }
+  verdicts: { type: array, items: { type: string }, description: "이 개념에서 판정할 때 볼 verdict/check 페이지 id" }
+  layer:    { type: string, enum: [internal, customer], description: "릴리즈 후보 여부. 기본 internal" }
+  links:    { type: array, items: { $ref: "#/$defs/link" } }

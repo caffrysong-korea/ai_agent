@@ -1,0 +1,18 @@
+# inbox 예시 (가상). 스키마: schema/inbox.schema.yaml
+items:
+  - id: IN-0001
+    date: "2026-11-30"
+    card: DTCO-0003
+    seen: "blkA fmax +x%, blkB ±0 (R-001, R-002)"
+    guess_type: hidden_axis
+    guess: "SRAM 경로 차이?"
+    evidence: [DTCO-0003#R-001, DTCO-0003#R-002]
+    state: linked
+    resolution: "LK-0001, LK-0003 (인터뷰 IV-0001)"
+  - id: IN-0002
+    date: "2026-11-30"
+    card: DTCO-0001
+    seen: "blkB 행이 invalid (다른 설정이 섞임)"
+    guess_type: unknown
+    evidence: [DTCO-0001#R-002]
+    state: new

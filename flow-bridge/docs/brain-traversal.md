@@ -1,7 +1,7 @@
 # Brain 링크 탐색 규칙 (3단계 선택용, 설계)
 
-상태: 설계, 구현 전. Brain(LLM Wiki)이 연결되면 3단계(method/3-select.md)에 적용한다.
-지금 3단계는 카드 결과표만 쓴다. 예시의 카드 번호와 디자인 특징은 모두 가상.
+상태: **구현됨** — `tools/traverse.py` (R1~R6), 테스트는 tests/test_tools.py `TestTraverse`. 3단계(method/3-select.md)에서 Brain이 연결돼 있으면 쓴다.
+Brain 형식: schema/brain_page.schema.yaml, 검사: `tools/validate.py brain <폴더>`, 예시: examples/brain/. 예시의 카드 번호와 디자인 특징은 모두 가상.
 
 ## 왜 필요한가
 

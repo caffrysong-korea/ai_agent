@@ -1,0 +1,28 @@
+# 판단용 수치 목록 (design profile `metrics`와 Brain 링크 `condition`이 같은 이름을 쓴다)
+# - 여기 없는 이름은 design profile에 쓸 수 없고, Brain 조건에서도 기계 비교가 안 된다 (unresolved).
+# - 값은 반드시 리포트 파일의 줄 인용(at)과 함께 기록한다. 추정값 금지.
+# - 새 수치가 필요하면 이 파일에 한 줄 추가 (사용자 승인).
+
+schema_version: 1
+
+metrics:
+  - name: mac_boundary_deficit_ps
+    unit: ps
+    stage: place
+    meaning: "목표 주파수에서 from-mac / to-mac 경로가 모자란 양. max(0, -worst setup slack). CCD가 걸어 둔 latency offset 없이(ideal clock) 잰 값"
+    how_to_read: "place 단계 timing report의 reg2mem / mem2reg path group worst setup slack"
+    if_missing: "unresolved + next_action: place 단계 timing report 1회 (probe run). 그 전까지 이 조건을 쓰는 링크는 따라가지 않는다"
+
+  - name: macro_count
+    unit: count
+    stage: floorplan
+    meaning: "hard macro 개수"
+    how_to_read: "floorplan DEF 또는 report의 macro instance 수"
+    if_missing: "unresolved"
+
+  - name: target_util
+    unit: ratio
+    stage: place
+    meaning: "목표 placement utilization (0~1)"
+    how_to_read: "design cfg 또는 place report"
+    if_missing: "unresolved"

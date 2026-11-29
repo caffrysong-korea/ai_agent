@@ -35,8 +35,9 @@ clean diff에서 같이 확인할 것:
 
 ## 2. QoR delta — 결과가 어땠나
 
-- env `run_data.qor_summary`의 QoR 파일에서 fmax, WNS, TNS, power, area를 읽는다.
-- baseline 대비 delta로 기록 (fmax/power/area는 %, WNS/TNS는 ns 차이). 절대값은 쓰지 않는다.
+- env `run_data.qor_summary`의 QoR 파일에서 fmax, WNS, TNS, power, area와 **from/to-mac WNS(mac_wns)** 를 읽는다. fmax · WNS · TNS는 R2R 기준.
+- baseline 대비 delta로 기록 (fmax/power/area는 %, WNS/TNS/mac_wns는 ns 차이). 절대값은 쓰지 않는다. macro가 없으면 mac_wns는 `-`.
+- **측정** 칸에 QoR를 읽은 단계를 적는다 (`post_route`, `signoff` 등). 모르면 행을 쓰지 말고 질문에 올린다.
 - 판정은 $FB_ROOT/schema/item_card.spec.md 판정 규칙 + env `policy.noise_band`.
 - QoR 파일이 없거나 run이 실패했으면 `invalid`.
 
@@ -51,6 +52,21 @@ clean diff에서 같이 확인할 것:
 - 평가 결과표에 새 행 추가 (`R-` 번호 이어서). 기존 행은 건드리지 않는다.
 - 이번 diff의 settings가 카드와 다르면: settings 갱신 + version +1 + status → draft + 이력 기록.
 - 해석 섹션을 결과표 전체 기준으로 다시 쓴다 (행 id 인용).
+
+## 3-1. 관계로 보이는 신호 → inbox 메모 (Brain은 쓰지 않는다)
+
+카드화하다 아래 같은 신호를 보면 `paths.inbox` 파일에 메모 한 줄을 추가한다. 확인하거나 해석하지 않는다. Brain을 고치지 않는다.
+
+| 신호 | guess_type 예 |
+|---|---|
+| 같은 항목이 디자인·조건에 따라 + / ±0 / − 로 갈림 | hidden_axis |
+| 두 항목을 같이 켠 run의 효과가 각각의 합보다 작음 | conflicts |
+| 앞 단계 결과와 뒤 단계 결과의 방향이 다름 | stage_gap |
+| 다른 설정이 먼저 있어야만 효과가 남 | requires |
+
+- 형식: $FB_ROOT/schema/inbox.schema.yaml (id `IN-` 이어서, state `new`, evidence에 결과 행 id)
+- 검증: `python3 $FB_ROOT/tools/validate.py inbox <inbox 파일>`
+- 보고 형식의 [질문] 아래에 `[inbox] 새 메모 N개`를 붙인다
 
 ## 4. 검증
 

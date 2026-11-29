@@ -13,7 +13,6 @@ settings:
     sticky: "yes"
     requires: []
     verified: false
-conflicts_with: []
 ---
 # DTCO-0001 post-CTS useful skew
 
@@ -30,10 +29,10 @@ setOptMode -usefulSkew true
 - 확인한 run: blkA_base → blkA_uskew_on (clean diff, 경로/날짜 차이 외 위 한 줄만 다름)
 
 ## 평가 결과
-| id | 날짜 | ver | 출처 | 디자인 | 조건 | fmax% | WNS | TNS | power% | area% | 판정 | run | 비고 |
-|----|------|-----|------|--------|------|-------|-----|-----|--------|-------|------|-----|------|
-| R-001 | 2026-10-14 | 1 | eval | blkA | 2.0GHz, util 0.70 | +2.05 | +0.012 | +0.90 | +1.00 | 0.00 | positive | blkA_base → blkA_uskew_on | |
-| R-002 | 2026-10-14 | 1 | eval | blkB | 1.5GHz, util 0.65 | - | - | - | - | - | invalid | blkB_base → blkB_uskew_on | confounded: place_global_cong_effort medium→high 동시 변경 |
+| id | 날짜 | ver | 출처 | 디자인 | 조건 | 측정 | fmax% | WNS | TNS | mac_wns | power% | area% | 판정 | run | 비고 |
+|----|------|-----|------|--------|------|------|-------|-----|-----|---------|--------|-------|------|-----|------|
+| R-001 | 2026-10-14 | 1 | eval | blkA | 2.0GHz, util 0.70 | post_route | +2.05 | +0.012 | +0.90 | - | +1.00 | 0.00 | positive | blkA_base → blkA_uskew_on | |
+| R-002 | 2026-10-14 | 1 | eval | blkB | 1.5GHz, util 0.65 | post_route | - | - | - | - | - | - | invalid | blkB_base → blkB_uskew_on | confounded: place_global_cong_effort medium→high 동시 변경 |
 
 ## 해석
 근거 부족 (유효 결과 행 1개: R-001).

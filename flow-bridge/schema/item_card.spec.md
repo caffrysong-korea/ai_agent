@@ -1,5 +1,7 @@
 # DTCO item card — 본문 규격
 
+> 카드에는 **이 항목의 사실만** 쓴다 (설정, readback, 결과 행). 다른 카드·개념과의 관계는 Brain 링크(schema/brain_page.schema.yaml)에만 쓴다. 카드화 중 관계로 보이는 신호는 inbox(schema/inbox.schema.yaml)에 메모로 남긴다.
+
 카드 하나 = DTCO/DM 항목 하나. 사람이 읽는 설명서이자, flow-bridge가 판단 근거로 읽는 데이터다.
 **섹션 이름과 순서, 평가 결과표 컬럼은 고정.** (tools/validate가 확인)
 
@@ -33,8 +35,8 @@
 ## 평가 결과표 (컬럼 고정)
 
 ```
-| id | 날짜 | ver | 출처 | 디자인 | 조건 | fmax% | WNS | TNS | power% | area% | 판정 | run | 비고 |
-|----|------|-----|------|--------|------|-------|-----|-----|--------|-------|------|-----|------|
+| id | 날짜 | ver | 출처 | 디자인 | 조건 | 측정 | fmax% | WNS | TNS | mac_wns | power% | area% | 판정 | run | 비고 |
+|----|------|-----|------|--------|------|------|-------|-----|-----|---------|--------|-------|------|-----|------|
 ```
 
 | 컬럼 | 값 |
@@ -43,8 +45,10 @@
 | ver | 평가 당시 카드 version |
 | 출처 | `eval` (기존 평가 run 데이터) / `bridge` (flow-bridge 4단계 고객 flow 검증) |
 | 조건 | target freq, util 등 비교에 필요한 최소 조건. 예) `2.0GHz, util 0.70` |
+| 측정 | QoR를 읽은 단계: `place` / `cts` / `post_cts` / `route` / `post_route` / `signoff` |
 | fmax% / power% / area% | baseline 대비 % (+ = 증가). 없으면 `-` |
-| WNS / TNS | baseline 대비 차이 (ns). 없으면 `-` |
+| WNS / TNS | baseline 대비 차이 (ns). fmax와 같은 기준(R2R)으로. 없으면 `-` |
+| mac_wns | from-mac / to-mac 경로 WNS의 baseline 대비 차이 (ns). macro가 없으면 `-`. R2R fmax에서 안 보이는 이득이 macro 경계로 갔는지 보려고 같이 기록한다 |
 | 판정 | `positive` / `neutral` / `negative` / `inconclusive` / `invalid` |
 | run | baseline run → treatment run 경로 (사내 경로) |
 

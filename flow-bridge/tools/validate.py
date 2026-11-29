@@ -9,6 +9,9 @@
     python3 tools/validate.py design_profile <file.yaml>
     python3 tools/validate.py card           <card.md>
     python3 tools/validate.py stage1|stage2|stage3|stage4 <file.yaml> [--root DIR]
+    python3 tools/validate.py inbox          <inbox.yaml>
+    python3 tools/validate.py brain_page     <page.md>
+    python3 tools/validate.py brain          <brain 폴더>     (페이지 전부 + id 중복 + 참조 대상 존재)
         --root: contract 안 citation의 기준 디렉토리 (stage2는 flow_root)
 
 종료 코드: 0 = 통과, 1 = 위반 있음, 2 = 사용법/파일 오류
@@ -32,6 +35,9 @@ SCHEMAS = {
     "stage2": "contract/stage2_placement.schema.yaml",
     "stage3": "contract/stage3_selection.schema.yaml",
     "stage4": "contract/stage4_ablation.schema.yaml",
+    "inbox": "inbox.schema.yaml",
+    "brain_page": "brain_page.schema.yaml",
+    "brain": "brain_page.schema.yaml",   # 폴더 단위: 페이지 전부 + 페이지 사이 참조
 }
 
 ALLOWED_KEYWORDS = {
@@ -40,11 +46,13 @@ ALLOWED_KEYWORDS = {
 }
 
 CARD_SECTIONS = ["요약", "설정", "평가 결과", "해석", "고객 flow 이식 주의", "질문", "이력"]
-RESULT_COLUMNS = ["id", "날짜", "ver", "출처", "디자인", "조건", "fmax%", "WNS", "TNS",
-                  "power%", "area%", "판정", "run", "비고"]
+RESULT_COLUMNS = ["id", "날짜", "ver", "출처", "디자인", "조건", "측정", "fmax%", "WNS", "TNS",
+                  "mac_wns", "power%", "area%", "판정", "run", "비고"]
+# 측정 = QoR를 읽은 단계. lib 성능을 signoff 이득으로 착각하지 않도록 반드시 적는다
+MEASURE_STAGES = {"place", "cts", "post_cts", "route", "post_route", "signoff"}
 RESULT_SOURCES = {"eval", "bridge"}
 RESULT_VERDICTS = {"positive", "neutral", "negative", "inconclusive", "invalid"}
-NUMERIC_COLUMNS = ["fmax%", "WNS", "TNS", "power%", "area%"]
+NUMERIC_COLUMNS = ["fmax%", "WNS", "TNS", "mac_wns", "power%", "area%"]
 NUM_RE = re.compile(r"^[+-]?\d+(\.\d+)?$")
 
 
@@ -293,6 +301,8 @@ def check_card_body(front, body):
             errors.append("%s: ver %r must be an integer <= card version %s" % (tag, row["ver"], version))
         if row["출처"] not in RESULT_SOURCES:
             errors.append("%s: 출처 %r not in %s" % (tag, row["출처"], sorted(RESULT_SOURCES)))
+        if row["측정"] not in MEASURE_STAGES:
+            errors.append("%s: 측정 %r not in %s" % (tag, row["측정"], sorted(MEASURE_STAGES)))
         if row["판정"] not in RESULT_VERDICTS:
             errors.append("%s: 판정 %r not in %s" % (tag, row["판정"], sorted(RESULT_VERDICTS)))
         for col in NUMERIC_COLUMNS:
@@ -312,14 +322,144 @@ def check_card_body(front, body):
     return errors
 
 
+# ---------------------------------------------------------------- metrics
+
+def metric_registry():
+    with open(os.path.join(SCHEMA_DIR, "metric_registry.yaml"), encoding="utf-8") as f:
+        return {m["name"]: m for m in yaml.safe_load(f)["metrics"]}
+
+
+def check_metric_names(metrics):
+    known = metric_registry()
+    errors = []
+    for i, m in enumerate(metrics):
+        if isinstance(m, dict) and m.get("name") not in known:
+            errors.append("$.metrics[%d]: %r is not in schema/metric_registry.yaml" % (i, m.get("name")))
+    return errors
+
+
+# ---------------------------------------------------------------- brain / inbox
+
+CARD_ID_RE = re.compile(r"^DTCO-[0-9]{4}$")
+COND_RE = re.compile(r"^\s*([a-z][a-z0-9_]*)\s*(<=|>=|==|!=|<|>)\s*(-?\d+(?:\.\d+)?)\s*$")
+
+
+def parse_condition(cond):
+    """'<metric> <op> <number>' → (metric, op, number) 또는 None."""
+    m = COND_RE.match(cond or "")
+    return (m.group(1), m.group(2), float(m.group(3))) if m else None
+
+
+def check_brain_page(front, body):
+    errors = []
+    pid = front.get("id", "")
+    h1 = re.search(r"^#\s+\S", body, re.M)
+    if not h1:
+        errors.append("body: page needs a '# ' heading")
+    ptype = front.get("type")
+    links = front.get("links") or []
+    if ptype == "card_ref" and not front.get("card"):
+        errors.append("card_ref page needs 'card'")
+    if ptype in ("verdict", "check") and links:
+        errors.append("%s page is a traversal end: it must not have links" % ptype)
+    known = metric_registry()
+    for i, ln in enumerate(links):
+        tag = "links[%d] %s" % (i, ln.get("id", "?"))
+        if not ln.get("evidence"):
+            errors.append("%s: evidence must have at least one id" % tag)
+        if ln.get("to") == pid:
+            errors.append("%s: link points to its own page" % tag)
+        if ln.get("type") == "stage_gap" and len(ln.get("stages") or []) != 2:
+            errors.append("%s: stage_gap needs stages [before, after]" % tag)
+        if ln.get("machine"):
+            parsed = parse_condition(ln.get("condition"))
+            if not parsed:
+                errors.append("%s: machine condition must be '<metric> <op> <number>', got %r" % (tag, ln.get("condition")))
+            elif parsed[0] not in known:
+                errors.append("%s: metric %r is not in schema/metric_registry.yaml" % (tag, parsed[0]))
+    return errors
+
+
+def load_brain(brain_dir):
+    """폴더의 *.md 페이지를 읽는다 → {id: (front, body, path)}"""
+    pages = {}
+    for name in sorted(os.listdir(brain_dir)):
+        if name.endswith(".md"):
+            path = os.path.join(brain_dir, name)
+            with open(path, encoding="utf-8") as f:
+                front, body = split_card(f.read())
+            pages[front.get("id")] = (front, body, path)
+    return pages
+
+
+def check_brain_dir(brain_dir, store, schema, schema_path):
+    errors, link_ids = [], {}
+    pages = {}
+    for name in sorted(os.listdir(brain_dir)):
+        if not name.endswith(".md"):
+            continue
+        path = os.path.join(brain_dir, name)
+        with open(path, encoding="utf-8") as f:
+            try:
+                front, body = split_card(f.read())
+            except ValueError as e:
+                errors.append("%s: %s" % (name, e))
+                continue
+        errs = check_schema(front, schema, store, schema_path)
+        errs = errs or check_brain_page(front, body)
+        errors += ["%s: %s" % (name, e) for e in errs]
+        if front.get("id") and name != front["id"] + ".md":
+            errors.append("%s: file name must be <id>.md (id %s)" % (name, front.get("id")))
+        if front.get("id") in pages:
+            errors.append("%s: duplicate page id %s" % (name, front["id"]))
+        pages[front.get("id")] = front
+    for pid, front in pages.items():
+        for ln in front.get("links") or []:
+            lid = ln.get("id")
+            if lid in link_ids:
+                errors.append("%s: duplicate link id %s (also in %s)" % (pid, lid, link_ids[lid]))
+            link_ids[lid] = pid
+            to = ln.get("to", "")
+            if not CARD_ID_RE.match(to) and to not in pages:
+                errors.append("%s: %s points to unknown page %r" % (pid, lid, to))
+        for v in front.get("verdicts") or []:
+            if v not in pages or pages[v].get("type") not in ("verdict", "check"):
+                errors.append("%s: verdicts entry %r is not a verdict/check page" % (pid, v))
+    return errors
+
+
+def check_inbox(data):
+    errors, seen = [], set()
+    for i, it in enumerate(data.get("items") or []):
+        tag = "items[%d] %s" % (i, it.get("id", "?"))
+        if it.get("id") in seen:
+            errors.append("%s: duplicate id" % tag)
+        seen.add(it.get("id"))
+        if not it.get("evidence"):
+            errors.append("%s: evidence must have at least one result row id" % tag)
+        if it.get("state") in ("linked", "asked", "dropped") and not it.get("resolution"):
+            errors.append("%s: state %s needs resolution" % (tag, it.get("state")))
+    return errors
+
+
 # ---------------------------------------------------------------- main
 
 def validate(kind, path, root=None):
     store = SchemaStore()
     schema_path = os.path.join(SCHEMA_DIR, SCHEMAS[kind])
     schema = store.load(schema_path)
+    if kind == "brain":
+        return check_brain_dir(path, store, schema, schema_path)
     with open(path, encoding="utf-8") as f:
         text = f.read()
+
+    if kind == "brain_page":
+        try:
+            data, body = split_card(text)
+        except ValueError as e:
+            return [str(e)]
+        errors = check_schema(data, schema, store, schema_path)
+        return errors or check_brain_page(data, body)
 
     if kind == "card":
         try:
@@ -333,6 +473,10 @@ def validate(kind, path, root=None):
 
     data = yaml.safe_load(text)
     errors = check_schema(data, schema, store, schema_path)
+    if kind == "inbox" and isinstance(data, dict) and not errors:
+        errors += check_inbox(data)
+    if kind == "design_profile" and isinstance(data, dict):
+        errors += check_metric_names(data.get("metrics") or [])
     if kind == "flow_profile":
         root = root or data.get("flow_root")
     elif kind == "design_profile":
@@ -348,7 +492,7 @@ def main(argv=None):
     ap.add_argument("file")
     ap.add_argument("--root", help="citation 기준 디렉토리 (contract용)")
     args = ap.parse_args(argv)
-    if not os.path.isfile(args.file):
+    if not (os.path.isfile(args.file) or (args.kind == "brain" and os.path.isdir(args.file))):
         print("ERROR: file not found: %s" % args.file)
         return 2
     try:

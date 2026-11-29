@@ -10,6 +10,11 @@ gate ①을 통과한 카드 중 **이 디자인에 무엇을 적용할지** 추
 
 - [ ] 카드 결과표에서 **이 디자인과 조건이 비슷한 행**을 찾는다 (target freq, util, traits). invalid 행은 제외
 - [ ] 비슷하다고 본 이유를 한 줄로 쓰고 **행 id 인용** (`DTCO-0001#R-001`)
+- [ ] **Brain이 연결돼 있으면** (env `paths.brain`) 카드마다 탐색 기록을 만든다. LLM이 직접 링크를 따라가지 않는다
+  - `python3 $FB_ROOT/tools/traverse.py --card <DTCO-xxxx> --brain <paths.brain> --design 1_map/design_<id>.yaml --out 3_select/trace_<design>_<card>.yaml`
+  - 도달한 verdict/check 페이지 = 이 디자인에서 확인할 항목. 판단 이유에 링크 id를 인용
+  - `hypothesis_only: true`면 그 판단은 근거 레벨 `heuristic` 이하 → adopt 금지
+  - `unresolved`가 있으면 gate ② 표에 "확인 못한 조건"으로 그대로 보여준다 (추측으로 채우지 않는다)
 - [ ] 근거 레벨 결정
 
 | 근거 레벨 | 조건 |

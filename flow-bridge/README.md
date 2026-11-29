@@ -21,7 +21,7 @@ infra팀이 만든 DTCO / PnR DM 설정을 **고객 설계팀의 자체 PnR flow
 1. **판단은 LLM, 검증은 기계.** flow 구조 파악, 반영 위치, 적합성 판단은 md 가이드를 읽은 LLM이 한다.
    Python은 아이템/flow를 모르는 기계적 검증(validate / readback)만 담당한다.
    *새 아이템이나 새 flow 패턴 때문에 Python을 고쳐야 한다면 설계가 틀린 것이다.*
-2. **지식은 카드에.** DTCO 항목 하나 = 카드(md) 하나. 설정, 평가 결과, 이식 주의가 모두 한 파일에 쌓인다.
+2. **사실은 카드에, 관계는 Brain에.** DTCO 항목 하나 = 카드(md) 하나 (설정, 평가 결과, 이식 주의). 카드끼리·개념과의 관계는 Brain 링크(wiki-forge 담당)에만 쓰고, 카드화 중 본 관계 신호는 inbox 메모로 넘긴다. 고객용 카드(JSON)는 결과 행에서 `tools/export.py`가 계산해 뽑는다.
 3. **툴의 말이 최종.** 덮어쓰기 판정은 stage 종료 시점 readback(툴이 보고하는 실효값)으로 확정한다.
 4. **인용 없는 주장은 무효.** "file:line에 있다"고 하면 그 줄에 실제로 그 문자열이 있어야 한다.
 5. **고객 flow 비침습.** 수정안은 stage hook에 `source` 한 줄 + overlay 파일. 원본 로직은 고치지 않는다.
@@ -44,7 +44,8 @@ infra팀이 만든 DTCO / PnR DM 설정을 **고객 설계팀의 자체 PnR flow
 flow-bridge/
 ├── README.md
 ├── HANDOFF.md                  # 사내 opencode 작업 가이드 (여기부터 읽기)
-├── prompts/                    # 사내 opencode 단계별 프롬프트 H0~H6
+├── prompts/                    # 사내 opencode 단계별 프롬프트 H0~H7
+├── docs/brain-traversal.md     # Brain 탐색 규칙 R1~R6 (traverse.py)
 ├── config/env.yaml             # 환경 의존값 단일 집약
 ├── schema/
 │   ├── stage_taxonomy.yaml     # 툴 무관 stage 정의
@@ -53,16 +54,22 @@ flow-bridge/
 │   ├── flow_profile.schema.yaml
 │   ├── design_profile.schema.yaml
 │   ├── common.schema.yaml
+│   ├── metric_registry.yaml    # 판단용 수치 이름 (design profile metrics = Brain 조건)
+│   ├── brain_page.schema.yaml  # Brain 페이지 + 링크 레코드 (wiki-forge가 씀)
+│   ├── inbox.schema.yaml       # card-curator → wiki-forge 메모함
 │   └── contract/               # flow-bridge 단계 간 handoff
 ├── examples/                   # 가상 데이터만
 │   ├── synthetic_runs/         #   평가 run 예시 (clean / confounded)
-│   ├── cards/                  #   위 run으로 만든 카드 예시
+│   ├── cards/                  #   카드 예시 (DTCO-0001 draft, DTCO-0003 approved)
+│   ├── brain/ + inbox.example.yaml  #   Brain · inbox 예시 (덱 7장 사례)
 │   └── synthetic_flow/ + *_profile.example.yaml   # 가상 고객 flow + profile 예시
 ├── .opencode/                  # 스킬 2개 + 에이전트 3개
 ├── tools/
 │   ├── validate.py             # 스키마 + 인용 + 카드 규칙 검사
-│   └── readback.py             # stage별 readback tcl 생성 + 로그 판정
-└── tests/                      # python3 tests/test_tools.py (가상 예시 기반 19개)
+│   ├── readback.py             # stage별 readback tcl 생성 + 로그 판정
+│   ├── traverse.py             # Brain 탐색 (R1~R6, 기록 남김)
+│   └── export.py               # 카드 → 고객용 JSON (계산 + 릴리즈 검사)
+└── tests/                      # python3 tests/test_tools.py (가상 예시 기반 38개)
 ```
 
 ## 사내 설치 요약

@@ -1,6 +1,7 @@
 # DTCO item card — frontmatter 스키마
 # - 카드 = DTCO/DM 항목 하나당 md 파일 하나 (<item_id>_<name>.md). 본문 섹션 규격은 item_card.spec.md.
 # - frontmatter는 기계(tools/validate, tools/readback)가 읽는 최소 정보만 둔다. 나머지는 전부 본문(md).
+# - 다른 카드와의 관계(간섭 등)는 여기 두지 않는다. Brain 링크로만 쓴다 (한 정보는 한 곳에).
 # - 작성/수정: card-curator만 (writer 1인). 다른 agent는 읽기만.
 
 $defs:
@@ -43,6 +44,3 @@ properties:
   settings:
     type: array
     items: { $ref: "#/$defs/setting" }
-  conflicts_with:
-    type: array
-    items: { type: string, pattern: "^DTCO-[0-9]{4}$" }

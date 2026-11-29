@@ -71,6 +71,22 @@ properties:
         abstract_stage: { $ref: "common.schema.yaml#/$defs/stage_id" }
         at:             { $ref: "common.schema.yaml#/$defs/citation" }
 
+  metrics:
+    description: >
+      판단용 수치. 이름은 schema/metric_registry.yaml에 있는 것만. Brain 링크의 condition이 이 이름으로 비교한다.
+      값은 리포트 파일 줄 인용(at)이 있을 때만 쓴다. 리포트가 없으면 쓰지 말고 unresolved에 올린다.
+    type: array
+    items:
+      type: object
+      required: [name, value, at]
+      additionalProperties: false
+      properties:
+        name:  { type: string, pattern: "^[a-z][a-z0-9_]*$" }
+        value: { type: number }
+        stage: { type: string }
+        note:  { type: string, description: "값을 어떻게 계산했는지 (예: reg2mem -80ps → deficit 80)" }
+        at:    { $ref: "common.schema.yaml#/$defs/citation" }
+
   traits:
     description: >
       판정용 정성 특성 (예: congestion-prone, macro-dominant, high-freq).

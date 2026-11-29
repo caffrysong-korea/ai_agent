@@ -31,6 +31,13 @@ design_overrides:
     abstract_stage: post_route
     at: { file: overrides_postroute.tcl, line: 2, excerpt: "setOptMode -usefulSkew false" }
 
+metrics:
+  - name: mac_boundary_deficit_ps
+    value: 80
+    stage: place
+    note: "reg2mem worst -80ps, mem2reg -35ps → 부족분 80ps (가상)"
+    at: { file: reports/place_timing_ideal.rpt, line: 4, excerpt: "reg2mem      -80" }
+
 traits:
   - { tag: high-freq, basis: "clk_core 2 GHz (가상 수치)" }
 

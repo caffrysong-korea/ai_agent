@@ -60,6 +60,7 @@ $defs:
       fmax_pct:      { type: number }
       wns_ns:        { type: number }
       tns_ns:        { type: number }
+      mac_wns_ns:    { type: number, description: "from/to-mac WNS 차이. R2R fmax와 따로 기록" }
       power_pct:     { type: number }
       leakage_pct:   { type: number }
       area_pct:      { type: number }

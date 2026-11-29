@@ -13,7 +13,6 @@ settings:
     sticky: "yes"       # yes / no / unknown
     requires: []
     verified: false
-conflicts_with: []
 ---
 # DTCO-XXXX <제목>
 
@@ -30,8 +29,8 @@ conflicts_with: []
 - 확인한 run: <baseline → treatment>
 
 ## 평가 결과
-| id | 날짜 | ver | 출처 | 디자인 | 조건 | fmax% | WNS | TNS | power% | area% | 판정 | run | 비고 |
-|----|------|-----|------|--------|------|-------|-----|-----|--------|-------|------|-----|------|
+| id | 날짜 | ver | 출처 | 디자인 | 조건 | 측정 | fmax% | WNS | TNS | mac_wns | power% | area% | 판정 | run | 비고 |
+|----|------|-----|------|--------|------|------|-------|-----|-----|---------|--------|-------|------|-----|------|
 
 ## 해석
 근거 부족 (결과 행 N개)
