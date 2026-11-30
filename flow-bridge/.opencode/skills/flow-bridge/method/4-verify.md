@@ -33,7 +33,7 @@ run 실행과 폴링은 pnr-rundori가 한다.
   - 항목 1개: all_on − baseline
   - 항목 여러 개: 항목 효과 = all_on − loo_<항목>, 전체 효과 = all_on − baseline
 - [ ] R2R(fmax · WNS · TNS)과 from/to-mac WNS(`mac_wns`)를 **둘 다** 기록한다. R2R만 보고 "효과 없음"으로 판정하지 않는다 — macro가 있는 블록은 셀 이득이 CCD 재배분으로 macro 경계로 갈 수 있다. 의심되면 mem 경로(reg2mem/mem2reg)를 CCD에서 뺀 A/B를 추가 run으로 제안
-- [ ] 판정은 $FB_ROOT/schema/item_card.spec.md 판정 규칙 + `policy.noise_band`
+- [ ] 결과 행 숫자 칸 · 판정은 `python3 $FB_ROOT/tools/extract.py row --baseline <baseline run> --treatment <run> --intent <카드 intent>` 출력 그대로 (판정 형식 `fmax:better` 등, $FB_ROOT/schema/item_card.spec.md)
 - [ ] (선택) 결과 분석이 더 필요하면 ppa-booster 분석 규칙을 champ run에 적용  <!-- TODO(INHOUSE): DELTA ppa-booster 연결 방식 -->
 
 ## 출력 — `4_verify/report.md`
@@ -41,7 +41,7 @@ run 실행과 폴링은 pnr-rundori가 한다.
 1. **고객 flow 수정안**: 넣을 `source` 줄(위치 포함) + overlay 파일 목록. readback으로 applied 확인된 항목만
 2. **디자인별 knob 추천표**: 항목 · 추천(적용/보류) · 효과(delta) · 근거(run, 행 id)
 3. **문제 목록**: overridden / invalid / 실패 run과 원인
-4. **카드에 추가될 결과 행 초안** (출처 `bridge`)
+4. **카드에 추가될 결과 행 초안** (출처 `bridge`, extract.py 출력 + run 쌍 경로. 토큰 부여와 원장 기록은 card-curator가 한다)
 
 ## gate ③
 - report를 보여주고 "카드에 결과를 추가할지" 승인받는다

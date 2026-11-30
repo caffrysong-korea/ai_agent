@@ -4,12 +4,16 @@ name: short_name
 version: 1
 status: draft
 category: dm            # dtco / dm (모르면 이 줄 삭제)
+family: clock           # cell / clock / route / place / power
+intent: [fmax]          # fmax / power / area 중 노리는 것 (여러 개 가능)
+default: "on"           # 결과표 설정값 중 기본값 (예: on, ratio=20%)
 stage: post_cts
 settings:
   - variant: invs_legacy
     set: "<커맨드 원문>"
+    position: before_main   # stage 주 커맨드 앞 before_main / 뒤 after_main / any / 모르면 unknown
     readback: "<실효값 출력 커맨드, 모르면 이 줄 삭제>"
-    expect: "<켜졌을 때 readback 출력>"
+    expect: "<default 값으로 켜졌을 때 readback 출력>"
     sticky: "yes"       # yes / no / unknown
     requires: []
     verified: false
@@ -21,16 +25,15 @@ settings:
 
 ## 설정
 ```tcl
-# <run 경로>/<파일>:<줄>
 <커맨드 원문>
 ```
-- 켜고 끄는 방식: <플래그 / 별도 파일 / 기타>
-- stage 근거: <어느 커맨드 앞/뒤에서 실행됐는지>
-- 확인한 run: <baseline → treatment>
+- 근거: <EV-xxxx> (원본 cmd log 줄 인용은 L0 원장 setting_at)
+- 켜고 끄는 방식: <플래그 / 값 / 별도 파일 / 기타>
+- 위치: <stage 주 커맨드 앞/뒤 → stage, position>
 
 ## 평가 결과
-| id | 날짜 | ver | 출처 | 디자인 | 조건 | 측정 | fmax% | WNS | TNS | mac_wns | power% | area% | 판정 | run | 비고 |
-|----|------|-----|------|--------|------|------|-------|-----|-----|---------|--------|-------|------|-----|------|
+| id | 날짜 | ver | 출처 | 디자인 | pdk | tool | 설정값 | 규모K | metal | lib_T | freqGHz | macro% | flop% | icg% | cell_mm2 | 핀/셀 | 측정 | fmax% | WNS | TNS | mac_wns | power% | area% | 판정 | 근거 | 비고 |
+|----|------|-----|------|--------|-----|------|--------|-------|-------|-------|---------|--------|-------|------|----------|-------|------|-------|-----|-----|---------|--------|-------|------|------|------|
 
 ## 해석
 근거 부족 (결과 행 N개)
@@ -43,4 +46,4 @@ settings:
 - <데이터로 알 수 없는 것, 없으면 "없음">
 
 ## 이력
-- YYYY-MM-DD 카드 생성 (<run 쌍>)
+- YYYY-MM-DD 카드 생성 (<EV 토큰>)

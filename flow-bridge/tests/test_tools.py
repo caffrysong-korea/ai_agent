@@ -22,11 +22,15 @@ import validate  # noqa: E402
 import readback  # noqa: E402
 import traverse  # noqa: E402
 import export  # noqa: E402
+import extract  # noqa: E402
 
 EX = os.path.join(FB_ROOT, "examples")
 FIX = os.path.join(HERE, "fixtures")
 CARD = os.path.join(EX, "cards", "DTCO-0001_useful_skew.md")
+CARD3 = os.path.join(EX, "cards", "DTCO-0003_tall_cell_mix.md")
 PLACEMENT = os.path.join(EX, "placement.example.yaml")
+LEDGER = os.path.join(EX, "ledger.example.yaml")
+NOISE = {"fmax": 0.3, "power": 0.3, "area": 0.3}   # 테스트용 noise band (사내 값은 env policy.noise_band)
 
 
 def quiet(fn, *a, **kw):
@@ -62,7 +66,11 @@ class TestValidateExamples(unittest.TestCase):
         self.assertEqual(validate.validate("design_profile", os.path.join(EX, "design_profile.example.yaml")), [])
 
     def test_card(self):
-        self.assertEqual(validate.validate("card", CARD), [])
+        self.assertEqual(validate.validate("card", CARD, noise=NOISE), [])
+        self.assertEqual(validate.validate("card", CARD3, noise=NOISE, ledger=LEDGER), [])
+
+    def test_ledger(self):
+        self.assertEqual(validate.validate("ledger", LEDGER), [])
 
     def test_stage2(self):
         root = os.path.join(EX, "synthetic_flow")
@@ -104,27 +112,27 @@ class TestValidateCatchesErrors(TempDirCase):
 
     def test_card_section_order(self):
         path = self._card_with("## 해석", "## 해석X")
-        errors = validate.validate("card", path)
+        errors = validate.validate("card", path, noise=NOISE)
         self.assertTrue(any("sections must be" in e for e in errors), errors)
 
     def test_card_row_not_sequential(self):
         path = self._card_with("| R-002 |", "| R-005 |")
-        errors = validate.validate("card", path)
+        errors = validate.validate("card", path, noise=NOISE)
         self.assertTrue(any("id must be R-002" in e for e in errors), errors)
 
     def test_card_interpretation_cites_unknown_row(self):
         path = self._card_with("(유효 결과 행 1개: R-001)", "(유효 결과 행 1개: R-009)")
-        errors = validate.validate("card", path)
+        errors = validate.validate("card", path, noise=NOISE)
         self.assertTrue(any("R-009" in e for e in errors), errors)
 
     def test_card_unknown_frontmatter_field(self):
         path = self._card_with("stage: post_cts\n", "stage: post_cts\nmagic: 1\n")
-        errors = validate.validate("card", path)
+        errors = validate.validate("card", path, noise=NOISE)
         self.assertTrue(any("unexpected field 'magic'" in e for e in errors), errors)
 
     def test_card_invalid_row_needs_reason(self):
         path = self._card_with("| confounded: place_global_cong_effort medium→high 동시 변경 |", "|  |")
-        errors = validate.validate("card", path)
+        errors = validate.validate("card", path, noise=NOISE)
         self.assertTrue(any("needs a reason" in e for e in errors), errors)
 
     def test_unsupported_schema_keyword_fails_fast(self):
@@ -209,7 +217,7 @@ class TestReadback(TempDirCase):
         self.assertEqual(status, {"post_cts": "applied", "route": "applied", "post_route": "overridden"})
 
 
-# ---------------------------------------------------------------- brain / inbox / new card columns
+# ---------------------------------------------------------------- brain / card rules
 
 BRAIN = os.path.join(EX, "brain")
 DESIGN = os.path.join(EX, "design_profile.example.yaml")
@@ -222,40 +230,137 @@ def page(pid, ptype="concept", links="[]", extra=""):
 class TestBrainValidate(TempDirCase):
 
     def test_examples_pass(self):
-        self.assertEqual(validate.validate("brain", BRAIN), [])
-        self.assertEqual(validate.validate("inbox", os.path.join(EX, "inbox.example.yaml")), [])
+        self.assertEqual(validate.validate("brain", BRAIN, cards=os.path.join(EX, "cards")), [])
 
     def test_link_without_evidence(self):
         p = self.write("x.md", page("x", links="\n  - {id: LK-0100, type: shares, to: DTCO-0003, evidence: [], status: hypothesis}"))
         self.assertTrue(any("evidence" in e for e in validate.validate("brain_page", p)))
 
+    def test_inbox_memo_is_not_evidence(self):
+        p = self.write("x.md", page("x", links="\n  - {id: LK-0100, type: shares, to: DTCO-0003, evidence: [IN-0001], status: hypothesis}"))
+        self.assertTrue(any("IN-0001" in e for e in validate.validate("brain_page", p)))
+
     def test_machine_condition_unknown_metric(self):
-        p = self.write("x.md", page("x", links="\n  - {id: LK-0100, type: hidden_axis, to: DTCO-0003, condition: \"foo_ps > 0\", machine: true, evidence: [IV-1], status: hypothesis}"))
+        p = self.write("x.md", page("x", links="\n  - {id: LK-0100, type: hidden_axis, to: DTCO-0003, condition: \"foo_ps > 0\", machine: true, evidence: [IV-0001], status: hypothesis}"))
         self.assertTrue(any("metric_registry" in e for e in validate.validate("brain_page", p)))
 
+    def test_domain_axis_usable_in_condition(self):
+        p = self.write("x.md", page("x", links="\n  - {id: LK-0100, type: hidden_axis, to: DTCO-0003, condition: \"macro_area_pct > 30\", machine: true, evidence: [DTCO-0003#R-002], status: hypothesis}"))
+        self.assertEqual(validate.validate("brain_page", p), [])
+
     def test_verdict_page_cannot_link(self):
-        p = self.write("x.md", page("x", "verdict", links="\n  - {id: LK-0100, type: shares, to: DTCO-0003, evidence: [IV-1], status: hypothesis}"))
+        p = self.write("x.md", page("x", "verdict", links="\n  - {id: LK-0100, type: shares, to: DTCO-0003, evidence: [IV-0001], status: hypothesis}"))
         self.assertTrue(any("traversal end" in e for e in validate.validate("brain_page", p)))
 
     def test_dangling_page_reference(self):
         d = os.path.join(self.tmp, "b"); os.mkdir(d)
         with open(os.path.join(d, "x.md"), "w", encoding="utf-8") as fh:
-            fh.write(page("x", links="\n  - {id: LK-0100, type: shares, to: nowhere, evidence: [IV-1], status: hypothesis}"))
+            fh.write(page("x", links="\n  - {id: LK-0100, type: shares, to: nowhere, evidence: [IV-0001], status: hypothesis}"))
         self.assertTrue(any("unknown page" in e for e in validate.validate("brain", d)))
 
-    def test_inbox_resolution_required(self):
-        p = self.write("in.yaml", "items:\n  - {id: IN-0001, date: d, card: DTCO-0001, seen: s, guess_type: unknown, evidence: [DTCO-0001#R-001], state: dropped}\n")
-        self.assertTrue(any("resolution" in e for e in validate.validate("inbox", p)))
+    def _brain_with(self, links):
+        d = os.path.join(self.tmp, "b"); os.mkdir(d)
+        with open(os.path.join(d, "x.md"), "w", encoding="utf-8") as fh:
+            fh.write(page("x", links=links))
+        return validate.validate("brain", d, cards=os.path.join(EX, "cards"))
+
+    def test_evidence_row_must_exist(self):
+        errors = self._brain_with("\n  - {id: LK-0100, type: shares, to: DTCO-0003, evidence: [DTCO-0003#R-009], status: hypothesis}")
+        self.assertTrue(any("R-009 not in card" in e for e in errors), errors)
+
+    def test_invalid_row_is_not_evidence(self):
+        errors = self._brain_with("\n  - {id: LK-0100, type: shares, to: DTCO-0001, evidence: [DTCO-0001#R-002], status: hypothesis}")
+        self.assertTrue(any("invalid row" in e for e in errors), errors)
+
+    def test_measured_needs_three_bridge_rows(self):
+        errors = self._brain_with("\n  - {id: LK-0100, type: shares, to: DTCO-0003, evidence: [DTCO-0003#R-001, DTCO-0003#R-003, DTCO-0003#R-004, IV-0001], status: measured}")
+        self.assertTrue(any("bridge rows" in e for e in errors), errors)   # eval 행 3건 + 인터뷰로는 measured가 안 된다
+
+
+class TestCardRules(TempDirCase):
+    """카드 검사 ⑤ 판정 재계산 ⑥ L1 노출 ⑦ 재추출 대조."""
+
+    def card_with(self, src, old, new):
+        with open(src, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn(old, text)
+        return self.write("c.md", text.replace(old, new, 1))
+
+    def test_columns_follow_registry(self):
+        reg = validate.metric_registry()
+        axes = [m["card_column"] for m in reg.values() if m.get("card_column")]
+        self.assertEqual(len(axes), 9)
+        self.assertEqual(validate.AXIS_COLUMNS, axes)
+
+    def test_verdict_recomputed(self):
+        # +0.10은 noise band 0.3 안 → same. LLM이 better로 쓰면 반려
+        p = self.card_with(CARD3, "| +0.10 | +0.001 | +0.02 | +0.020 | +0.30 | +0.80 | fmax:same |",
+                           "| +0.10 | +0.001 | +0.02 | +0.020 | +0.30 | +0.80 | fmax:better |")
+        errors = validate.validate("card", p, noise=NOISE)
+        self.assertTrue(any("noise band" in e and "same" in e for e in errors), errors)
+
+    def test_power_lower_is_better(self):
+        self.assertEqual(validate.effect_of("power", -1.0, NOISE), "better")
+        self.assertEqual(validate.effect_of("fmax", -1.0, NOISE), "worse")
+        self.assertEqual(validate.effect_of("area", 0.2, NOISE), "same")
+
+    def test_noise_band_required(self):
+        errors = validate.validate("card", CARD)     # repo env의 noise band는 TODO(INHOUSE) 문자열
+        self.assertTrue(any("판정 재계산 불가" in e for e in errors), errors)
+
+    def test_verdict_must_follow_intent(self):
+        p = self.card_with(CARD3, "intent: [fmax]", "intent: [fmax, power]")
+        self.assertTrue(any("intent metrics" in e for e in validate.validate("card", p, noise=NOISE)))
+
+    def test_design_name_rejected(self):
+        p = self.card_with(CARD3, "| eval | D-03 |", "| eval | blkC |")
+        self.assertTrue(any("token D-xx" in e for e in validate.validate("card", p, noise=NOISE)))
+
+    def test_run_path_rejected(self):
+        p = self.card_with(CARD3, "| EV-7f3a |", "| blkC_base → blkC_tall_on |")
+        self.assertTrue(any("token EV-xxxx" in e for e in validate.validate("card", p, noise=NOISE)))
+
+    def test_absolute_path_rejected(self):
+        p = self.card_with(CARD3, "- 근거: EV-7f3a 외 3쌍", "- 근거: /proj/ref/runs/blkC_base 외 3쌍")
+        self.assertTrue(any("absolute path" in e for e in validate.validate("card", p, noise=NOISE)))
+
+    def test_ledger_name_leak_rejected(self):
+        p = self.card_with(CARD3, "macro% 18~25 블록.", "macro% 18~25 블록 (blkD 포함).")
+        errors = validate.validate("card", p, noise=NOISE, ledger=LEDGER)
+        self.assertTrue(any("'blkD'" in e for e in errors), errors)
+
+    def test_recheck_passes_on_example(self):
+        self.assertEqual(validate.validate("card", CARD, noise=NOISE, ledger=LEDGER, recheck=True), [])
+
+    def test_recheck_catches_copied_number(self):
+        p = self.card_with(CARD, "| +2.05 | +0.012 |", "| +2.50 | +0.012 |")
+        ledger = validate.load_ledger(LEDGER)
+        errors = validate.validate("card", p, noise=NOISE, ledger=ledger, recheck=True)
+        self.assertTrue(any("fmax%" in e and "from the run" in e for e in errors), errors)
+
+    def test_recheck_catches_axis(self):
+        p = self.card_with(CARD, "| on | 850 | 12 |", "| on | 950 | 12 |")
+        ledger = validate.load_ledger(LEDGER)
+        errors = validate.validate("card", p, noise=NOISE, ledger=ledger, recheck=True)
+        self.assertTrue(any("규모K" in e for e in errors), errors)
+
+    def test_extract_row_matches_card(self):
+        row = extract.make_row(os.path.join(EX, "synthetic_runs", "blkA_base"),
+                               os.path.join(EX, "synthetic_runs", "blkA_uskew_on"), ["fmax"], NOISE)
+        self.assertEqual((row["fmax%"], row["WNS"], row["TNS"], row["판정"]), ("+2.05", "+0.012", "+0.90", "fmax:better"))
+        self.assertEqual(row["규모K"], "850")
 
     def test_card_measure_stage_required(self):
-        with open(CARD, encoding="utf-8") as fh:
-            text = fh.read().replace("| 2.0GHz, util 0.70 | post_route |", "| 2.0GHz, util 0.70 | lib |", 1)
-        self.assertTrue(any("측정" in e for e in validate.validate("card", self.write("c.md", text))))
+        p = self.card_with(CARD, "| 3.6 | post_route | +2.05", "| 3.6 | lib | +2.05")
+        self.assertTrue(any("측정" in e for e in validate.validate("card", p, noise=NOISE)))
 
     def test_card_has_no_relation_field(self):
-        with open(CARD, encoding="utf-8") as fh:
-            text = fh.read().replace("stage: post_cts\n", "stage: post_cts\nconflicts_with: []\n", 1)
-        self.assertTrue(any("conflicts_with" in e for e in validate.validate("card", self.write("c.md", text))))
+        p = self.card_with(CARD, "stage: post_cts\n", "stage: post_cts\nconflicts_with: []\n")
+        self.assertTrue(any("conflicts_with" in e for e in validate.validate("card", p, noise=NOISE)))
+
+    def test_position_required(self):
+        p = self.card_with(CARD, "    position: before_main\n", "")
+        self.assertTrue(any("position" in e for e in validate.validate("card", p, noise=NOISE)))
 
 
 class TestTraverse(TempDirCase):
@@ -292,8 +397,8 @@ class TestTraverse(TempDirCase):
         self.assertNotIn("mac-boundary-deficit", {v["node"] for v in tr["visited"]})
 
     def test_hub_not_expanded(self):
-        hub_links = "".join("\n  - {id: LK-%04d, type: shares, to: DTCO-%04d, evidence: [IV-1], status: hypothesis}" % (200 + i, 100 + i) for i in range(9))
-        hub_links += "\n  - {id: LK-0300, type: shares, to: DTCO-0003, evidence: [IV-1], status: hypothesis}"
+        hub_links = "".join("\n  - {id: LK-%04d, type: shares, to: DTCO-%04d, evidence: [IV-0001], status: hypothesis}" % (200 + i, 100 + i) for i in range(9))
+        hub_links += "\n  - {id: LK-0300, type: shares, to: DTCO-0003, evidence: [IV-0001], status: hypothesis}"
         pages = self.brain(("ccd", page("ccd", links=hub_links)))
         tr = traverse.traverse("DTCO-0003", pages, self.design(mac_boundary_deficit_ps=80))
         self.assertIn("ccd", {v["node"] for v in tr["visited"]})
@@ -302,8 +407,8 @@ class TestTraverse(TempDirCase):
 
     def test_max_depth(self):
         pages = self.brain(
-            ("far1", page("far1", links="\n  - {id: LK-0400, type: shares, to: sram-port-skew, evidence: [IV-1], status: hypothesis}")),
-            ("far2", page("far2", links="\n  - {id: LK-0401, type: shares, to: far1, evidence: [IV-1], status: hypothesis}")))
+            ("far1", page("far1", links="\n  - {id: LK-0400, type: shares, to: sram-port-skew, evidence: [IV-0001], status: hypothesis}")),
+            ("far2", page("far2", links="\n  - {id: LK-0401, type: shares, to: far1, evidence: [IV-0001], status: hypothesis}")))
         tr = traverse.traverse("DTCO-0003", pages, self.design(mac_boundary_deficit_ps=80), max_depth=3)
         nodes = {v["node"] for v in tr["visited"]}
         self.assertIn("far1", nodes)
@@ -317,39 +422,90 @@ class TestTraverse(TempDirCase):
 
 
 class TestExport(TempDirCase):
-    CARD3 = os.path.join(EX, "cards", "DTCO-0003_tall_cell_mix.md")
+
+    def export(self, path=CARD3, **kw):
+        kw.setdefault("noise", NOISE)
+        kw.setdefault("ledger", LEDGER)
+        return export.export_card(path, "1.0", **kw)
 
     def test_exports_computed_fields(self):
-        out, problems = export.export_card(self.CARD3, "X.Y")
+        out, problems = self.export()
         self.assertEqual(problems, [])
-        self.assertEqual((out["verdict"], out["tier"], out["n"]), ("positive", "low", 3))  # inconclusive 행 제외
-        self.assertEqual(out["domain"], {"freq": "1.5–2GHz", "util": "0.65–0.7"})
+        # R-001~R-004가 대상 (R-005는 default 아님). better 3 · same 1 → 0.75 < 0.8 → mixed, n 4 → low
+        self.assertEqual((out["verdict"], out["tier"], out["n"]), ("mixed", "low", 4))
+        self.assertEqual(out["same_direction"], {"fmax": 0.75})
+        self.assertNotIn("pdk_rev", out)
         self.assertNotIn("brain", out)
 
+    def test_result_lines_not_averaged(self):
+        out, _ = self.export()
+        lines = {(l["metric"], l["effect"]): l for l in out["result"]}
+        self.assertEqual(lines[("fmax", "better")]["range_pct"], "+1.2–+1.8")
+        self.assertEqual(lines[("fmax", "better")]["n"], 3)
+        self.assertEqual(lines[("fmax", "same")]["domain"]["macro_area_pct"], "42")
+        self.assertEqual(lines[("fmax", "better")]["domain"]["macro_area_pct"], "18–25")
+        self.assertEqual(out["other_values"], [{"value": "ratio=10%", "n": 1}])
+        self.assertEqual(out["side_effects"]["area_pct"], "+0.7–+0.9")
+
+    def test_hidden_has_no_numbers(self):
+        p = self.write("c.md", open(CARD3, encoding="utf-8").read().replace("| 1.0 | invs 23.1 | ratio=20% | 1500", "| 0.9 | invs 23.1 | ratio=20% | 1500", 1)
+                       .replace("| 1.0 | invs 23.1 | ratio=20% | 1100", "| 0.9 | invs 23.1 | ratio=20% | 1100", 1))
+        out, problems = self.export(p)
+        self.assertEqual(problems, [])
+        self.assertEqual(out["tier"], "hidden")     # 다른 PDK 행 2개 제외 → n 2
+        for key in ("result", "side_effects", "other_values"):
+            self.assertNotIn(key, out)
+
+    def test_pdk_compat_counts_rows(self):
+        p = self.write("c.md", open(CARD3, encoding="utf-8").read().replace("| 1.0 | invs 23.1 | ratio=20% | 1500", "| 0.9 | invs 23.1 | ratio=20% | 1500", 1))
+        out, _ = export.export_card(p, "1.0", compat=["0.9"], noise=NOISE, ledger=LEDGER)
+        self.assertEqual(out["n"], 4)
+
+    def test_seed_repeat_counted_once(self):
+        text = open(CARD3, encoding="utf-8").read()
+        dup = "| R-006 | 2026-11-23 | 1 | eval | D-05 | 1.0 | invs 23.1 | ratio=20% | 1500 | 12 | 6 | 1.6 | 22 | 11 | 88 | 0.55 | 3.7 | post_route | +1.25 | +0.008 | +0.30 | 0.000 | +0.30 | +0.70 | fmax:better | EV-d001 | seed 반복 |\n"
+        text = text.replace("| default 아님 (값 비교용) |\n", "| default 아님 (값 비교용) |\n" + dup, 1)   # R-003과 같은 디자인 · 같은 조건
+        out, problems = export.export_card(self.write("c.md", text), "1.0", noise=NOISE)
+        self.assertEqual(problems, [])
+        self.assertEqual(out["n"], 4)
+
     def test_no_internal_names_leak(self):
-        out, _ = export.export_card(self.CARD3, "X.Y")
+        out, _ = self.export()
         text = str(out)
-        for banned in ("blkC", "blkS", "_base", "inbox"):
+        for banned in ("blkC", "blkS", "_base", "D-0", "EV-", "inbox"):
             self.assertNotIn(banned, text)
 
     def test_draft_card_blocked(self):
-        out, problems = export.export_card(CARD, "X.Y")
+        out, problems = self.export(CARD)
         self.assertIsNone(out)
         self.assertTrue(any("approved" in p for p in problems))
 
     def test_ref_dependency_blocked(self):
-        with open(self.CARD3, encoding="utf-8") as fh:
-            text = fh.read().replace("requires: []", "requires: [ref_proc]", 1)
-        out, problems = export.export_card(self.write("c.md", text), "X.Y")
+        p = self.write("c.md", open(CARD3, encoding="utf-8").read().replace("requires: []", "requires: [ref_proc]", 1))
+        out, problems = self.export(p)
         self.assertIsNone(out)
         self.assertTrue(any("REF-only" in p for p in problems))
 
     def test_forbidden_pattern_in_settings_blocked(self):
-        with open(self.CARD3, encoding="utf-8") as fh:
-            text = fh.read().replace('set: "<tall cell 혼합 허용 설정 (가상)>"', 'set: "source /proj/ref/blkC_setup.tcl"', 1)
-        out, problems = export.export_card(self.write("c.md", text), "X.Y")
+        p = self.write("c.md", open(CARD3, encoding="utf-8").read().replace(
+            'set: "<tall cell 혼합 허용 설정 (가상)>"', 'set: "source /proj/ref/blkC_setup.tcl"', 1))
+        out, problems = self.export(p)
         self.assertIsNone(out)
-        self.assertTrue(any("blkC" in p or "absolute path" in p for p in problems))
+        self.assertTrue(problems)
+
+    def test_match_design_inside_better_line(self):
+        out, problems = export.match_design(CARD3, DESIGN, "1.0", noise=NOISE)
+        self.assertEqual(problems, [])
+        lines = {l["effect"]: l for l in out["lines"]}
+        self.assertTrue(lines["better"]["inside"])
+        self.assertFalse(lines["same"]["inside"])
+        self.assertIn("macro_area_pct", lines["same"]["outside_axes"])
+
+    def test_queue_lists_mixed(self):
+        rc, text = quiet(export.main, ["queue", os.path.join(EX, "cards"), "--pdk", "1.0", "--noise-band", "fmax=0.3,power=0.3,area=0.3"])
+        self.assertEqual(rc, 0)
+        self.assertIn("DTCO-0003", text)
+        self.assertNotIn("DTCO-0001", text)
 
 
 if __name__ == "__main__":

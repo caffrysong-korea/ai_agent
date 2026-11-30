@@ -1,0 +1,10 @@
+# domain 축 (가상). 사내에서는 SDC · netlist · floorplan · tech에서 추출 스크립트가 만든다 (tools/extract.py 참고)
+design_instances_k: 850
+metal_layers: 12
+base_lib_track: 6
+target_freq_ghz: 2.0
+macro_area_pct: 0
+flop_pct: 12
+icg_pct: 85
+std_cell_area_mm2: 0.29
+pins_per_cell: 3.6

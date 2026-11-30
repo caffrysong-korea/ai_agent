@@ -13,10 +13,13 @@
 - [ ] **이미 있음?** profile에 같은 `matches_item` 설정이 있으면
   - 값 같음 → `already_present`
   - 값 다름 → `conflict` (고객이 의도적으로 바꿨을 수 있음 → 사용자 판단)
-- [ ] **어디에?** 카드 stage와 같은 stage의 hook 중
-  - 공식 hook 슬롯 우선
-  - 그 stage의 주 커맨드(opt/route 등)보다 **앞에서** 걸려야 효과가 있으면 `before_main_cmd` 위치
-  - 결정 → `placeable` + hook_point id
+- [ ] **어디에?** 카드 stage와 같은 stage의 hook 중, setting마다 카드의 `position`을 따른다
+  - `before_main`: 그 stage 주 커맨드(taxonomy `main`)보다 **앞에서** 걸리는 hook (`before_main_cmd` 위치)
+  - `after_main`: 주 커맨드 뒤 hook
+  - `any`: 공식 hook 슬롯 우선
+  - `unknown`: 위치를 정하지 않고 `needs_human` (추측으로 고르지 않는다)
+  - 주 커맨드가 고객 flow의 어느 줄인지는 1단계 flow_profile에서 (citation). 카드에는 툴 커맨드 이름이 없다
+  - 결정 → `placeable` + hook_point id. 실제로 들어갔는지는 readback이 최종 확인한다
 - [ ] **덮어쓰기 위험?** 삽입 지점 이후 stage에서 같은 설정을 다시 거는 곳 (flow + 디자인 override 둘 다)
   - 직접 보임 → `confirmed`
   - proc / 조건 / 변수 경유라 확실치 않음 → `suspected`

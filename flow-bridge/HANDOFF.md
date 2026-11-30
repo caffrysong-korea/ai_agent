@@ -15,7 +15,7 @@
 | H4 | prompts/H4_first_cards.md | 기존 평가 run으로 첫 카드 | 카드 1개 이상 approved |
 | H5 | prompts/H5_map_and_place.md | 고객 flow 1개로 1~2단계 | gate ① 표 받음 |
 | H6 | prompts/H6_select_and_verify.md | 3~4단계 라이브 | report.md + 카드에 `bridge` 행 추가 |
-| H7 | prompts/H7_brain_traversal.md | (Brain 생긴 뒤) 사내 Brain 경로 연결 + 탐색 확인 | validate brain PASS, traverse 1회 실행 |
+| H7 | prompts/H7_brain_traversal.md | (Brain 생긴 뒤) 사내 Brain 경로 연결 + 근거 검사 + 탐색 확인 | validate brain --cards PASS, queue 목록, traverse 1회 실행 |
 
 ## 설치 (H0 전에 한 번)
 
@@ -57,14 +57,14 @@ python3 $AH/flow-bridge/tests/test_tools.py
 ## 미리 준비할 것
 
 - 기존 공간에서 참고할 것: 동작이 확인된 agent `.md` 1개, pnr-rundori 입력 형식, QoR 요약 파일 형식
-- H4용: 어떤 DTCO 항목 평가인지 알고 있는 run 쌍 1~2개 (baseline + 항목 on)
+- H4용: 어떤 DTCO 항목 평가인지 알고 있는 run 쌍 1~2개 (baseline + 항목 on), noise band 값 (같은 디자인 seed 반복 run의 delta 폭)
 - H5용: 고객 flow 1개 + 디자인 1개
 
 ## 단계마다 지킬 것
 
 - **요청한 것만 한다.** 다음 단계 진행, 리팩토링, 추가 테스트 금지. 개선 아이디어는 보고에 "제안"으로만.
 - **AGENT_HOME의 기존 스킬/에이전트 파일은 수정하지 않는다.** pnr-rundori 등은 호출만.
-- **실데이터는 이 repo(public)로 되돌려 보내지 않는다.** 사내 위치에만 둔다.
+- **실데이터는 이 repo(public)로 되돌려 보내지 않는다.** 사내 위치에만 둔다. L0 원장(paths.ledger)은 어떤 출력에도 넣지 않는다.
 - 각 단계 끝에 `python3 $FB_ROOT/tests/test_tools.py`가 계속 통과하는지 확인.
 
 ## TODO(INHOUSE) 분류
@@ -73,9 +73,10 @@ python3 $AH/flow-bridge/tests/test_tools.py
 
 | 분류 | 위치 예 | 처리 단계 |
 |---|---|---|
-| 환경 값 (모델, 경로, 래퍼, run_data) | config/env.yaml | H1 |
+| 환경 값 (모델, 경로, 래퍼, run_data, **noise band 숫자**, ledger 위치) | config/env.yaml | H1 |
+| domain 축 추출 (SDC · netlist · floorplan · tech → run 폴더의 fb_axes.yaml) | tools/extract.py 주석 | H4 전 (없으면 축이 `?`) |
 | frontmatter / permission 문법 | .opencode/agents/*, SKILL.md | H1 |
 | `FB_ROOT` 경로 | 두 SKILL.md "위치" | H1 (설치 직후 해도 됨) |
 | 위임 호출 문법 | SKILL.md 위임 규약 | H2 |
 | readback 커맨드 검증 | 카드 템플릿, 예시 카드 | H3 |
-| pnr-rundori 연결, noise band, ppa-booster 연결 | env.yaml execution/policy, 4-verify.md | H6 직전 |
+| pnr-rundori 연결, ppa-booster 연결 | env.yaml execution, 4-verify.md | H6 직전 |

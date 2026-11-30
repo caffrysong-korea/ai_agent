@@ -8,8 +8,10 @@ gate ①을 통과한 카드 중 **이 디자인에 무엇을 적용할지** 추
 
 ## 할 일 — 디자인 × 카드마다
 
-- [ ] 카드 결과표에서 **이 디자인과 조건이 비슷한 행**을 찾는다 (target freq, util, traits). invalid 행은 제외
-- [ ] 비슷하다고 본 이유를 한 줄로 쓰고 **행 id 인용** (`DTCO-0001#R-001`)
+- [ ] **domain 비교는 도구로 한다** (LLM이 "비슷하다"고 판단하지 않는다)
+  - `python3 $FB_ROOT/tools/export.py match <카드> --design 1_map/design_<id>.yaml --pdk <현재 PDK>`
+  - 출력: 카드 result 줄마다 (지표 · 효과 · n) 이 디자인의 9축 값이 그 줄의 domain 안인지 (`inside`), 밖인 축, 모르는 축
+- [ ] 판단 이유에 **어느 줄 안/밖인지와 축 이름**을 쓰고, 그 줄을 만든 행 id를 인용 (`DTCO-0003#R-001`)
 - [ ] **Brain이 연결돼 있으면** (env `paths.brain`) 카드마다 탐색 기록을 만든다. LLM이 직접 링크를 따라가지 않는다
   - `python3 $FB_ROOT/tools/traverse.py --card <DTCO-xxxx> --brain <paths.brain> --design 1_map/design_<id>.yaml --out 3_select/trace_<design>_<card>.yaml`
   - 도달한 verdict/check 페이지 = 이 디자인에서 확인할 항목. 판단 이유에 링크 id를 인용
@@ -19,7 +21,7 @@ gate ①을 통과한 카드 중 **이 디자인에 무엇을 적용할지** 추
 
 | 근거 레벨 | 조건 |
 |---|---|
-| `measured` | 비슷한 조건의 유효 결과 행이 있음 |
+| `measured` | match에서 `inside: true`인 result 줄이 있고 카드 tier가 low 이상 |
 | `rule` | 카드의 이식 주의/순서 제약으로 판단 가능 (예: 전제조건 불충족) |
 | `heuristic` | 휴리스틱만 있음 (상태 seed/candidate/promoted 표시) |
 | `none` | 근거 없음 |
@@ -28,8 +30,8 @@ gate ①을 통과한 카드 중 **이 디자인에 무엇을 적용할지** 추
 
 | 추천 | 조건 |
 |---|---|
-| `adopt` | measured + 비슷한 행들이 positive |
-| `skip` | 비슷한 행이 negative, 또는 rule로 제외 |
+| `adopt` | measured + 안에 드는 줄이 better뿐 (same · worse 줄의 domain에는 들지 않음) |
+| `skip` | 안에 드는 줄이 worse뿐, 또는 rule로 제외 |
 | `experiment` | 그 외 전부 (heuristic / none이면 adopt 금지) |
 
 - [ ] `3_select/select_<design>.yaml` ($FB_ROOT/schema/contract/stage3_selection.schema.yaml) + validate

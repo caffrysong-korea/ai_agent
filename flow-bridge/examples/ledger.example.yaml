@@ -1,0 +1,29 @@
+# L0 근거 원장 예시 (가상). 스키마: schema/ledger.schema.yaml
+# 사내 전용 파일. 실제 원장은 env paths.ledger에 두고 repo · 출력 어디에도 넣지 않는다.
+# 상대경로는 이 파일 위치 기준. DTCO-0003 쪽 경로는 지어낸 사내 경로 모양 (유출 검사 테스트용, 폴더 없음)
+
+designs:
+  - { id: D-01, name: blkA }
+  - { id: D-02, name: blkB }
+  - { id: D-03, name: blkC }
+  - { id: D-04, name: blkS }
+  - { id: D-05, name: blkD }
+  - { id: D-06, name: blkE }
+
+evidence:
+  - id: EV-a1b2
+    design: D-01
+    baseline: synthetic_runs/blkA_base
+    treatment: synthetic_runs/blkA_uskew_on
+    setting_at:
+      - { file: innovus.cmd, line: 9, excerpt: "setOptMode -usefulSkew true" }
+  - id: EV-c3d4
+    design: D-02
+    baseline: synthetic_runs/blkB_base
+    treatment: synthetic_runs/blkB_uskew_on
+    note: "confounded (cong effort 동시 변경)"
+  - { id: EV-7f3a, design: D-03, baseline: /proj/ref/runs/blkC_base, treatment: /proj/ref/runs/blkC_tall_on }
+  - { id: EV-91c2, design: D-04, baseline: /proj/ref/runs/blkS_base, treatment: /proj/ref/runs/blkS_tall_on }
+  - { id: EV-a04d, design: D-05, baseline: /proj/ref/runs/blkD_base, treatment: /proj/ref/runs/blkD_tall_on }
+  - { id: EV-5be0, design: D-06, baseline: /proj/ref/runs/blkE_base, treatment: /proj/ref/runs/blkE_tall_on }
+  - { id: EV-c311, design: D-03, baseline: /proj/ref/runs/blkC_base, treatment: /proj/ref/runs/blkC_tall10_on }

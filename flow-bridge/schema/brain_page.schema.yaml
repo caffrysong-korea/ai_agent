@@ -1,6 +1,10 @@
 # Brain 페이지 frontmatter 스키마 (Brain = md 페이지 묶음, 페이지 하나 = 파일 하나 <id>.md)
 # - 쓰기: wiki-forge만. flow-bridge(traverse.py)와 다른 agent는 읽기만.
-# - 원칙: 숫자는 카드에, 관계는 링크에, 설명은 페이지 본문에. 카드 파일에는 Brain 정보를 쓰지 않는다.
+# - 원칙: 실측 숫자의 원본은 카드에 (본문에서 숫자를 쓸 때는 카드 행 id를 붙인다), 관계는 링크에, 설명은 페이지 본문에.
+#   카드 파일에는 Brain 정보를 쓰지 않는다.
+# - 할 일 목록: verdict가 mixed인 카드 (python3 tools/export.py queue <카드 폴더> --pdk <버전>).
+#   결과가 엇갈리는 이유, 카드 domain 축 밖의 후보 조건(예: mac 경계 부족분)은 Brain에서만 다룬다.
+#   갈림이 domain 축 9개 중 하나와 맞으면 condition을 그 축 이름으로 쓴다 (machine: true) → 행으로 검증 가능.
 # - 링크는 그 링크를 가진 페이지(=from)와 to 사이의 관계 하나. 방향 규칙:
 #     shares / conflicts : 방향 없음 (둘이 같은 자원을 씀 / 같이 켜면 안 합쳐짐)
 #     hidden_axis        : 이 페이지(조건 개념)가 to(카드)의 숨은 조건
@@ -21,7 +25,7 @@ $defs:
       condition: { type: string }
       machine:   { type: boolean, description: "condition을 기계가 비교할 수 있나. 없으면 false" }
       stages:    { type: array, items: { type: string }, description: "stage_gap 전용: [앞 단계, 뒤 단계]" }
-      evidence:  { type: array, items: { type: string }, description: "카드 결과 행(DTCO-xxxx#R-xxx), 인터뷰(IV-xxxx), inbox(IN-xxxx). 1개 이상" }
+      evidence:  { type: array, items: { type: string }, description: "카드 결과 행(DTCO-xxxx#R-xxx) 또는 인터뷰(IV-xxxx). 1개 이상. validate brain --cards가 행의 실재 · invalid 여부 · measured 조건을 검사" }
       status:    { type: string, enum: [hypothesis, measured], description: "measured = 출처 bridge 결과 행 3건이 같은 방향" }
       note:      { type: string }
 

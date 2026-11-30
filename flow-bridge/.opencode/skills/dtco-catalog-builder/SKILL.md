@@ -22,22 +22,23 @@ flow-bridge는 이 카드를 읽어서 고객 flow에 무엇을 어디에 넣을
 
 ```
 baseline run ─┐
-              ├─ ① 설정 diff (무엇이 바뀌었나) ─┐
-item-on run ──┤                                 ├─▶ ③ 카드 생성 / 결과 행 추가
-              └─ ② QoR delta (결과가 어땠나) ───┘
+              ├─ ① 설정 diff (무엇이 바뀌었나) ──────────┐
+item-on run ──┤                                          ├─▶ ③ 카드 생성 / 결과 행 추가 (+ L0 원장에 토큰)
+              └─ ② extract.py (축 9개 · QoR delta · 판정) ┘
 ```
 
 - 실행 agent: **card-curator** (카드 쓰기 권한은 card-curator에만 있다)
 - 절차: method/build-card.md
 - 카드 규격: 카드 템플릿 templates/item_card.md, 상세 규칙은 flow-bridge 스키마의 item_card.spec.md
 
-## 규칙 5개
+## 규칙 6개
 
-1. **데이터에 있는 것만 쓴다.** 설정은 run diff로, 숫자는 report로 확인된 것만. 모르는 건 "질문" 섹션에.
+1. **데이터에 있는 것만 쓴다.** 설정은 run diff로, 숫자는 `tools/extract.py row` 출력만. 모르는 건 "질문" 섹션에.
 2. **결과 행은 추가만.** 기존 행 수정/삭제 금지. invalid 행도 남긴다.
 3. **diff에 다른 변경이 섞이면 invalid.** 그 run 쌍의 결과는 이 항목의 효과로 볼 수 없다.
 4. **해석은 결과 행 id를 인용해서만.** 행이 적으면 "근거 부족"이라고 쓴다.
 5. **요청한 run만 처리하고 멈춘다.** approved 승격은 사용자가 승인할 때만.
+6. **카드에는 토큰만.** 디자인 이름 · run 경로는 L0 원장(env `paths.ledger`)에, 카드에는 `D-xx` · `EV-xxxx`.
 
 ## 입력 받는 방법 (셋 중 아무거나)
 

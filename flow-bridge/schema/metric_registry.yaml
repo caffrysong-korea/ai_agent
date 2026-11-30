@@ -1,11 +1,99 @@
-# 판단용 수치 목록 (design profile `metrics`와 Brain 링크 `condition`이 같은 이름을 쓴다)
+# 판단용 수치 목록 — 카드 domain 축, design profile `metrics`, Brain 링크 `condition`이 모두 같은 이름을 쓴다.
 # - 여기 없는 이름은 design profile에 쓸 수 없고, Brain 조건에서도 기계 비교가 안 된다 (unresolved).
-# - 값은 반드시 리포트 파일의 줄 인용(at)과 함께 기록한다. 추정값 금지.
-# - 새 수치가 필요하면 이 파일에 한 줄 추가 (사용자 승인).
+# - 값은 반드시 리포트/입력 파일의 줄 인용(at)과 함께 기록한다. 추정값 금지.
+# - card_column이 있는 9개 = 카드 domain 축 (동결). 카드 결과표에 같은 이름의 칸이 있고, 값은 baseline run에서 읽는다.
+#   선정 기준: ① 이미 돌린 run 폴더에서 새 run 없이 읽힌다 ② 고객이 아이템을 넣기 전에 자기 디자인에서 읽을 수 있다
+#             ③ DTCO 아이템이 작용하는 대상(타이밍·셀·클럭·배선·메모리)과 이어진다
+#   group: common = 모든 카드, fmax / power / area = 그 지표에서 결과를 가르는 축 (고객 JSON에는 9개 모두 나간다)
+# - card_column이 없는 것 = domain이 아닌 판단용 수치 (design profile과 Brain 조건 전용). 카드 칸은 생기지 않는다.
+# - 카드 형식을 바꾸지 않기 위해 domain 축은 늘리지 않는다. 결과를 가르는 다른 조건은 wiki(Brain)에서 다룬다.
 
-schema_version: 1
+schema_version: 2
 
 metrics:
+  # ---------------------------------------------------------- domain 축 9개 (카드 칸, 동결)
+  - name: design_instances_k
+    card_column: 규모K
+    group: common
+    unit: "천 개"
+    stage: synthesis
+    meaning: "디자인 규모 = 합성 netlist의 instance 수 (천 단위)"
+    how_to_read: "합성 netlist 또는 init 직후 design summary의 instance 수"
+    if_missing: "?"
+
+  - name: metal_layers
+    card_column: metal
+    group: common
+    unit: "층"
+    stage: init
+    meaning: "배선에 쓰는 metal 층 수 (metal stack)"
+    how_to_read: "tech LEF의 routing layer 수 또는 flow의 max routing layer 설정"
+    if_missing: "?"
+
+  - name: base_lib_track
+    card_column: lib_T
+    group: common
+    unit: "track"
+    stage: init
+    meaning: "기준 std cell 라이브러리의 cell height (track 수)"
+    how_to_read: "flow가 읽는 기준 lib의 site 정의 (예: 6T → 6)"
+    if_missing: "?"
+
+  - name: target_freq_ghz
+    card_column: freqGHz
+    group: fmax
+    unit: GHz
+    stage: sdc
+    meaning: "주 clock 목표 주파수"
+    how_to_read: "SDC create_clock -period → 1/period"
+    if_missing: "?"
+
+  - name: macro_area_pct
+    card_column: macro%
+    group: fmax
+    unit: "%"
+    stage: floorplan
+    meaning: "core 면적 중 hard macro(SRAM 포함) 면적 비율"
+    how_to_read: "floorplan DEF의 macro 배치 면적 합 / core 면적"
+    if_missing: "?"
+
+  - name: flop_pct
+    card_column: flop%
+    group: power
+    unit: "%"
+    stage: synthesis
+    meaning: "전체 instance 중 sequential cell 비율"
+    how_to_read: "합성 netlist의 sequential cell 수 / instance 수"
+    if_missing: "?"
+
+  - name: icg_pct
+    card_column: icg%
+    group: power
+    unit: "%"
+    stage: synthesis
+    meaning: "clock gating 비율 = gating된 flop 비율"
+    how_to_read: "합성 netlist의 ICG fanout flop 수 / flop 수"
+    if_missing: "?"
+
+  - name: std_cell_area_mm2
+    card_column: cell_mm2
+    group: area
+    unit: mm2
+    stage: synthesis
+    meaning: "std cell 면적 합 (macro 제외)"
+    how_to_read: "합성 netlist cell 면적 합 (lib 면적 기준)"
+    if_missing: "?"
+
+  - name: pins_per_cell
+    card_column: 핀/셀
+    group: area
+    unit: "개"
+    stage: synthesis
+    meaning: "셀당 평균 핀 수 (배선 밀도 대리값)"
+    how_to_read: "netlist 전체 핀 수 / instance 수"
+    if_missing: "?"
+
+  # ---------------------------------------------------------- domain이 아닌 판단용 수치 (카드 칸 없음)
   - name: mac_boundary_deficit_ps
     unit: ps
     stage: place
@@ -23,6 +111,6 @@ metrics:
   - name: target_util
     unit: ratio
     stage: place
-    meaning: "목표 placement utilization (0~1)"
+    meaning: "목표 placement utilization (0~1). flow 선택값이라 domain 축이 아니다 (카드에서는 결과 행 비고에만)"
     how_to_read: "design cfg 또는 place report"
     if_missing: "unresolved"

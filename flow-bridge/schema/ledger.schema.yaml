@@ -1,0 +1,35 @@
+# L0 근거 원장 — 카드(L1)의 토큰이 가리키는 실제 값. 사내 전용, 어떤 출력에도 나가지 않는다.
+# - 카드 결과표의 '근거' 칸 EV-xxxx → run 쌍 경로, '디자인' 칸 D-xx → 디자인 이름.
+# - 설정 커맨드의 원본 위치(파일:줄 인용)도 여기 둔다. validate가 treatment run 파일에서 글자 단위로 대조한다.
+# - 쓰기: card-curator만. validate card --ledger가 이 파일로 ① 재추출 대조 ② L1 노출(이름·경로가 카드에 새어 들어감) 검사를 한다.
+
+$defs:
+  evidence:
+    type: object
+    required: [id, design, baseline, treatment]
+    additionalProperties: false
+    properties:
+      id:        { type: string, pattern: "^EV-[0-9a-f]{4,}$", description: "카드 '근거' 칸 값. 재사용 금지" }
+      design:    { type: string, pattern: "^D-[0-9]{2,}$" }
+      baseline:  { type: string, description: "baseline run 폴더 (사내 경로)" }
+      treatment: { type: string, description: "item-on run 폴더 (사내 경로)" }
+      setting_at:
+        type: array
+        items: { $ref: "common.schema.yaml#/$defs/citation" }
+        description: "treatment run 폴더 기준 설정 커맨드 위치 (cmd log 줄). invalid 쌍이면 생략 가능"
+      note: { type: string }
+
+  design:
+    type: object
+    required: [id, name]
+    additionalProperties: false
+    properties:
+      id:   { type: string, pattern: "^D-[0-9]{2,}$" }
+      name: { type: string, description: "실제 디자인 이름 (사내 전용)" }
+
+type: object
+required: [evidence, designs]
+additionalProperties: false
+properties:
+  evidence: { type: array, items: { $ref: "#/$defs/evidence" } }
+  designs:  { type: array, items: { $ref: "#/$defs/design" } }

@@ -32,6 +32,17 @@ design_overrides:
     at: { file: overrides_postroute.tcl, line: 2, excerpt: "setOptMode -usefulSkew false" }
 
 metrics:
+  # domain 축 9개 (schema/metric_registry.yaml card_column 있는 것). 3단계에서 카드 result 줄의 domain과 비교
+  - { name: design_instances_k, value: 1300, at: { file: reports/design_axes.rpt, line: 2, excerpt: "instances_k        1300" } }
+  - { name: metal_layers, value: 12, at: { file: reports/design_axes.rpt, line: 3, excerpt: "metal_layers       12" } }
+  - { name: base_lib_track, value: 6, at: { file: reports/design_axes.rpt, line: 4, excerpt: "base_lib_track     6" } }
+  - { name: target_freq_ghz, value: 2.0, at: { file: reports/design_axes.rpt, line: 5, excerpt: "target_freq_ghz    2.0" } }
+  - { name: macro_area_pct, value: 20, at: { file: reports/design_axes.rpt, line: 6, excerpt: "macro_area_pct     20" } }
+  - { name: flop_pct, value: 12, at: { file: reports/design_axes.rpt, line: 7, excerpt: "flop_pct           12" } }
+  - { name: icg_pct, value: 85, at: { file: reports/design_axes.rpt, line: 8, excerpt: "icg_pct            85" } }
+  - { name: std_cell_area_mm2, value: 0.45, at: { file: reports/design_axes.rpt, line: 9, excerpt: "std_cell_area_mm2  0.45" } }
+  - { name: pins_per_cell, value: 3.6, at: { file: reports/design_axes.rpt, line: 10, excerpt: "pins_per_cell      3.6" } }
+  # domain이 아닌 판단용 수치 (Brain 조건용)
   - name: mac_boundary_deficit_ps
     value: 80
     stage: place
@@ -42,8 +53,8 @@ traits:
   - { tag: high-freq, basis: "clk_core 2 GHz (가상 수치)" }
 
 unresolved:
-  - what: "physical fingerprint (cell 수, util, macro 수)"
-    why: "netlist/floorplan 리포트 미열람 (예시)"
+  - what: "physical fingerprint (core 면적, util)"
+    why: "floorplan 리포트 미열람 (예시)"
     next_action: "init 이후 report로 수집"
 
 generated_by:

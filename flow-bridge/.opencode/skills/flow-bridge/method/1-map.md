@@ -14,7 +14,7 @@ flow-mapper가 수행한다. bridge-pilot은 위임하고 manifest를 받는다.
 - [ ] mode/attribute 설정을 전부 기록. approved 카드와 같은 설정이면 `matches_item`
 - [ ] 디자인별 설정이 끼어드는 지점(design_override_points) 기록 — proc/조건 경유 포함
 - [ ] 디자인마다: SDC fingerprint(clock, period, false/multicycle 수, uncertainty) + design override 설정
-- [ ] 디자인마다: **metrics** — $FB_ROOT/schema/metric_registry.yaml에 있는 수치를 디자인 폴더의 기존 리포트에서 읽는다 (툴은 돌리지 않는다). 리포트가 없으면 값을 쓰지 말고 unresolved에 `next_action`(registry의 if_missing)을 적는다. 추정 금지
+- [ ] 디자인마다: **metrics** — $FB_ROOT/schema/metric_registry.yaml에 있는 수치를 디자인 폴더의 기존 리포트에서 읽는다 (툴은 돌리지 않는다). **domain 축 9개(`card_column`이 있는 것)는 빠짐없이** — 3단계가 카드 result 줄의 domain과 비교한다. 나머지(mac_boundary_deficit_ps 등)는 Brain 조건용. 리포트가 없으면 값을 쓰지 말고 unresolved에 `next_action`(registry의 if_missing)을 적는다. 추정 금지
 - [ ] 모든 위치에 citation. 확인 못한 것은 unresolved
 - [ ] validate 통과
   - `python3 $FB_ROOT/tools/validate.py flow_profile 1_map/flow_profile.yaml`
